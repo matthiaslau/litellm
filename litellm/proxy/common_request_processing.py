@@ -337,7 +337,11 @@ class ProxyBaseLLMRequestProcessing:
         self.data["litellm_logging_obj"] = logging_obj
 
         self.data = await proxy_logging_obj.pre_call_hook(  # type: ignore
-            user_api_key_dict=user_api_key_dict, data=self.data, call_type=route_type  # type: ignore
+            user_api_key_dict=user_api_key_dict,
+            data=self.data,
+            call_type=ProxyBaseLLMRequestProcessing._get_pre_call_type(
+                route_type=route_type  # type: ignore
+            ),
         )
 
         if "messages" in self.data and self.data["messages"]:
