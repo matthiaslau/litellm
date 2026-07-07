@@ -1149,7 +1149,9 @@ class ProxyBaseLLMRequestProcessing:
         self.data = await proxy_logging_obj.pre_call_hook(  # type: ignore
             user_api_key_dict=user_api_key_dict,
             data=self.data,
-            call_type=route_type,  # type: ignore
+            call_type=ProxyBaseLLMRequestProcessing._get_pre_call_type(
+                route_type=route_type  # type: ignore
+            ),
         )
 
         # Apply hierarchical router_settings (Key > Team)
@@ -1173,6 +1175,23 @@ class ProxyBaseLLMRequestProcessing:
             logging_obj.update_messages(self.data["messages"])
 
         return self.data, logging_obj
+
+    @staticmethod
+    def _get_pre_call_type(route_type: str) -> str:
+        """
+        Convert the raw route_type (e.g. "acompletion") into the call_type
+        expected by pre-call hooks (e.g. "completion").
+
+        ProxyLogging.pre_call_hook only raises RejectedRequestError for
+        call_type "completion"/"text_completion" — passing the raw async
+        route_type breaks hooks that reject requests by returning a string.
+        """
+        route_type_to_call_type = {
+            "acompletion": "completion",
+            "atext_completion": "text_completion",
+            "aresponses": "responses",
+        }
+        return route_type_to_call_type.get(route_type, route_type)
 
     @staticmethod
     def _get_model_id_from_response(hidden_params: dict, data: dict) -> str:
